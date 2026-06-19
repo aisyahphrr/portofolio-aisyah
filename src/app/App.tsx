@@ -18,6 +18,9 @@ import {
   Server,
   Cpu,
   Triangle,
+  X,
+  ZoomIn,
+  MessageCircle,
 } from "lucide-react";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
@@ -80,7 +83,7 @@ const projects = [
     title: "Asli Bogor",
     role: "Frontend Developer",
     company: null,
-    award: "Juara 3 Web Development – Multimedia In Action (MIA) oleh UPNVJ",
+    award: "Juara 3 Web Development (Nasional) – Multimedia In Action (MIA) oleh UPNVJ",
     tags: ["Backend", "Marketplace", "UMKM", "Web"],
     description:
       "Mendevelop dan mengembangkan platform website Marketplace khusus untuk UMKM lokal Bogor.",
@@ -97,7 +100,7 @@ const projects = [
     title: "Bijak Sampah",
     role: "Frontend Developer",
     company: null,
-    award: "Juara 3 Web Development – Technology Innovative Challenge 8.0 oleh UNEJ",
+    award: "Juara 3 Web Development (Nasional) – Technology Innovative Challenge 8.0 oleh UNEJ",
     tags: ["Frontend", "IoT", "Bank Sampah", "Web"],
     description:
       "Mengembangkan website Bank Sampah yang terintegrasi langsung dengan ekosistem perangkat IoT.",
@@ -203,90 +206,126 @@ function FadeUp({
 
 // ─── Photo Slider ─────────────────────────────────────────────────────────────
 
-function PhotoSlider({ count, title, images, isApp }: { count: number; title: string; images?: string[]; isApp?: boolean }) {
+function PhotoSlider({ count, title, images, isApp, onImageClick }: { count: number; title: string; images?: string[]; isApp?: boolean; onImageClick?: (url: string) => void }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
-  const prev = () => setCurrent((c) => (c - 1 + count) % count);
-  const next = () => setCurrent((c) => (c + 1) % count);
+
+  const scroll = (dir: "left" | "right") => {
+    if (scrollRef.current) {
+      const scrollAmount = 300;
+      scrollRef.current.scrollBy({ left: dir === "left" ? -scrollAmount : scrollAmount, behavior: "smooth" });
+    }
+  };
+
+  const handleScroll = () => {
+    if (!scrollRef.current) return;
+    const scrollLeft = scrollRef.current.scrollLeft;
+    const containerCenter = scrollLeft + scrollRef.current.clientWidth / 2;
+    const children = scrollRef.current.children;
+    let closestIndex = 0;
+    let minDistance = Infinity;
+
+    for (let i = 0; i < children.length; i++) {
+      const child = children[i] as HTMLElement;
+      const childCenter = child.offsetLeft + child.clientWidth / 2;
+      const distance = Math.abs(containerCenter - childCenter);
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestIndex = i;
+      }
+    }
+    setCurrent(closestIndex);
+  };
 
   return (
-    <div className="relative w-full">
-      <div className="overflow-hidden rounded-xl">
-        <motion.div
-          className="flex gap-3"
-          animate={{ x: `calc(-${current} * (33.333% + 0.75rem))` }}
-          transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        >
-          {Array.from({ length: count }).map((_, i) => {
-            const isTimManagement = images && images[i] && images[i].includes('Tim Management');
-            const aspectClass = isTimManagement ? 'aspect-video' : (isApp ? 'aspect-[9/16]' : 'aspect-video');
-            return (
-              <div
-                key={i}
-                className={`flex-shrink-0 w-1/3 ${aspectClass} rounded-xl flex items-center justify-center overflow-hidden relative`}
-                style={{
-                  background: "linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%)",
-                  border: "1.5px dashed #bfdbfe",
-                }}
-              >
-                {images && images[i] ? (
-                  <img src={images[i]} alt={`${title} screenshot ${i + 1}`} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="flex flex-col items-center gap-2 text-blue-300">
-                    <div className="w-9 h-9 rounded-lg border-2 border-dashed border-blue-200 flex items-center justify-center">
-                      <Globe size={16} className="text-blue-300" />
+    <div className="relative w-full group">
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="flex gap-3 overflow-x-auto pb-4 snap-x scroll-smooth"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+      >
+        {Array.from({ length: count }).map((_, i) => {
+          const isTimManagement = images && images[i] && images[i].includes('Tim Management');
+          const aspectClass = isTimManagement ? 'aspect-video' : (isApp ? 'aspect-[9/16]' : 'aspect-video');
+          return (
+            <div
+              key={i}
+              className={`flex-shrink-0 w-[85%] sm:w-[45%] lg:w-[31%] ${aspectClass} snap-center rounded-xl flex items-center justify-center overflow-hidden relative bg-slate-100 border border-slate-200`}
+            >
+              {images && images[i] ? (
+                <div
+                  className="relative w-full h-full group/img cursor-pointer overflow-hidden"
+                  onClick={() => onImageClick?.(images[i])}
+                >
+                  <img src={images[i]} alt={`${title} screenshot ${i + 1}`} className="w-full h-full object-cover transition-transform duration-500 group-hover/img:scale-105" />
+                  <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover/img:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                    <div className="text-white text-xs font-medium px-3 py-1.5 bg-slate-900/80 rounded-full flex items-center gap-1.5 backdrop-blur-sm shadow-lg transform translate-y-2 group-hover/img:translate-y-0 transition-all duration-300">
+                      <ZoomIn size={14} /> Klik untuk perbesar
                     </div>
-                    <span className="text-xs font-mono text-blue-300 text-center px-1">
-                      {title} #{i + 1}
-                    </span>
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </motion.div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-2 text-slate-400">
+                  <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center shadow-sm">
+                    <Globe size={18} className="text-slate-400" />
+                  </div>
+                  <span className="text-xs font-medium text-slate-500 text-center px-2">
+                    {title} #{i + 1}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      {count > 3 && (
-        <div className="flex items-center justify-between mt-3">
-          <div className="flex gap-1.5">
-            {Array.from({ length: count }).map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setCurrent(i)}
-                className="transition-all duration-300"
-                style={{
-                  width: i === current ? "22px" : "7px",
-                  height: "7px",
-                  borderRadius: "4px",
-                  background: i === current ? "#3b82f6" : "#bfdbfe",
-                }}
-              />
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={prev}
-              className="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 hover:shadow-md"
-              style={{
-                background: "#eff6ff",
-                border: "1px solid #bfdbfe",
-              }}
-            >
-              <ChevronLeft size={14} className="text-blue-500" />
-            </button>
-            <button
-              onClick={next}
-              className="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 hover:shadow-md"
-              style={{
-                background: "#eff6ff",
-                border: "1px solid #bfdbfe",
-              }}
-            >
-              <ChevronRight size={14} className="text-blue-500" />
-            </button>
-          </div>
+      {count > 1 && (
+        <div className="absolute top-1/2 -translate-y-1/2 -left-3 -right-3 justify-between pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300 hidden sm:flex">
+          <button
+            onClick={() => scroll("left")}
+            className="w-8 h-8 rounded-full flex items-center justify-center bg-white border border-slate-200 shadow-md text-slate-600 hover:text-slate-900 pointer-events-auto hover:scale-110 transition-all"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            onClick={() => scroll("right")}
+            className="w-8 h-8 rounded-full flex items-center justify-center bg-white border border-slate-200 shadow-md text-slate-600 hover:text-slate-900 pointer-events-auto hover:scale-110 transition-all"
+          >
+            <ChevronRight size={16} />
+          </button>
         </div>
       )}
+
+      {count > 1 && (
+        <div className="flex justify-center items-center gap-1.5 mt-2 mb-4">
+          {Array.from({ length: count }).map((_, i) => (
+            <button
+              key={i}
+              onClick={() => {
+                if (scrollRef.current) {
+                  const child = scrollRef.current.children[i] as HTMLElement;
+                  if (child) {
+                    scrollRef.current.scrollTo({ left: child.offsetLeft - (scrollRef.current.clientWidth - child.clientWidth) / 2, behavior: "smooth" });
+                  }
+                }
+              }}
+              className="transition-all duration-300 rounded-full"
+              style={{
+                width: i === current ? "20px" : "6px",
+                height: "6px",
+                backgroundColor: i === current ? "#3b82f6" : "#cbd5e1"
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="flex items-center justify-center mt-1">
+        <span className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-full">
+          <ZoomIn size={12} /> Geser & klik gambar untuk ukuran penuh
+        </span>
+      </div>
     </div>
   );
 }
@@ -296,9 +335,11 @@ function PhotoSlider({ count, title, images, isApp }: { count: number; title: st
 function ProjectCard({
   project,
   index,
+  onImageClick,
 }: {
   project: (typeof projects)[0];
   index: number;
+  onImageClick?: (url: string) => void;
 }) {
   const { ref, inView } = useSectionInView(0.08);
 
@@ -308,89 +349,51 @@ function ProjectCard({
       initial={{ opacity: 0, y: 44 }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.65, delay: index * 0.07, ease: [0.22, 1, 0.36, 1] }}
-      className="group relative rounded-2xl overflow-hidden transition-shadow duration-300 hover:shadow-xl"
-      style={{
-        background: "rgba(255,255,255,0.8)",
-        border: "1px solid rgba(147,197,253,0.4)",
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
-        boxShadow: "0 2px 16px rgba(59,130,246,0.07)",
-      }}
+      className="group bg-white border border-slate-200 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-slate-300"
     >
-      {/* Top accent line */}
-      <div
-        className="absolute top-0 left-0 right-0 h-0.5"
-        style={{
-          background: "linear-gradient(90deg, #3b82f6 0%, #60a5fa 50%, #93c5fd 100%)",
-        }}
-      />
-
       <div className="p-6 lg:p-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
           <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span
-                className="flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full font-medium"
-                style={{
-                  background: "#dbeafe",
-                  color: "#1d4ed8",
-                  border: "1px solid #bfdbfe",
-                }}
-              >
-                <Calendar size={11} />
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <span className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                <Calendar size={12} />
                 {project.year}
               </span>
               {project.award && (
-                <span
-                  className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium"
-                  style={{
-                    background: "#fef9c3",
-                    border: "1px solid #fde68a",
-                    color: "#92400e",
-                  }}
-                >
-                  <Trophy size={11} />
+                <span className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                  <Trophy size={12} />
                   Penghargaan
                 </span>
               )}
             </div>
-            <h3 className="text-2xl font-bold mb-1" style={{ color: "#1e2d5a" }}>
+            <h3 className="text-2xl font-bold mb-1.5 text-slate-900 tracking-tight">
               {project.title}
             </h3>
-            <p className="text-sm font-semibold" style={{ color: "#3b82f6" }}>
+            <p className="text-sm font-medium text-slate-500">
               {project.role}
               {project.company && (
-                <span className="font-normal text-slate-400"> · {project.company}</span>
+                <span className="text-slate-400"> · {project.company}</span>
               )}
             </p>
           </div>
 
           {project.links && (
-            <div className="flex gap-2 shrink-0">
+            <div className="flex flex-wrap gap-2 shrink-0 mt-2 sm:mt-0">
               {(project.links as any).github && (
                 <a
                   href={(project.links as any).github}
-                  className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg font-medium transition-all duration-200 hover:scale-105"
-                  style={{
-                    background: "#f1f5f9",
-                    border: "1px solid #e2e8f0",
-                    color: "#475569",
-                  }}
+                  className="flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-lg font-semibold transition-all duration-200 bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                 >
-                  <Github size={13} /> GitHub
+                  <Github size={14} /> GitHub
                 </a>
               )}
               {(project.links as any).web && (
                 <a
                   href={(project.links as any).web}
-                  className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg font-medium transition-all duration-200 hover:scale-105"
-                  style={{
-                    background: "#3b82f6",
-                    color: "#ffffff",
-                  }}
+                  className="flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-lg font-semibold transition-all duration-200 bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:shadow"
                 >
-                  <ExternalLink size={13} /> Live
+                  <ExternalLink size={14} /> Kunjungi Web
                 </a>
               )}
             </div>
@@ -399,35 +402,23 @@ function ProjectCard({
 
         {/* Award banner */}
         {project.award && (
-          <div
-            className="mb-5 px-4 py-3 rounded-xl text-xs font-medium flex items-start gap-2"
-            style={{
-              background: "#fefce8",
-              border: "1px solid #fde68a",
-              color: "#78350f",
-            }}
-          >
-            <Trophy size={13} className="mt-0.5 shrink-0 text-amber-500" />
+          <div className="mb-6 px-4 py-3 rounded-xl text-sm font-medium flex items-start gap-2.5 bg-amber-50 border border-amber-100 text-amber-800">
+            <Trophy size={16} className="mt-0.5 shrink-0 text-amber-500" />
             {project.award}
           </div>
         )}
 
         {/* Description */}
-        <p className="text-sm leading-relaxed mb-5" style={{ color: "#4a5f8a" }}>
+        <p className="text-slate-600 leading-relaxed mb-6 text-sm sm:text-base">
           {project.description}
         </p>
 
         {/* Tags */}
-        <div className="flex flex-wrap gap-2 mb-6">
+        <div className="flex flex-wrap gap-2 mb-8">
           {project.tags.map((tag) => (
             <span
               key={tag}
-              className="text-xs px-2.5 py-1 rounded-full font-mono"
-              style={{
-                background: "#eff6ff",
-                border: "1px solid #bfdbfe",
-                color: "#2563eb",
-              }}
+              className="text-xs px-3 py-1.5 rounded-lg font-medium bg-slate-50 border border-slate-200 text-slate-600"
             >
               {tag}
             </span>
@@ -435,17 +426,14 @@ function ProjectCard({
         </div>
 
         {/* Photo Slider */}
-        <div
-          className="p-4 rounded-xl"
-          style={{
-            background: "#f8faff",
-            border: "1px solid #e0eaff",
-          }}
-        >
-          <p className="text-xs font-mono text-blue-300 mb-3 uppercase tracking-wider">
-            Screenshots / Preview
-          </p>
-          <PhotoSlider count={project.photoCount} title={project.title} images={(project as any).images} isApp={(project as any).isApp} />
+        <div className="p-5 rounded-xl bg-slate-50/50 border border-slate-100">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-1.5 h-4 bg-blue-500 rounded-full"></div>
+            <p className="text-xs font-bold text-slate-700 uppercase tracking-widest">
+              Screenshot & Preview
+            </p>
+          </div>
+          <PhotoSlider count={project.photoCount} title={project.title} images={(project as any).images} isApp={(project as any).isApp} onImageClick={onImageClick} />
         </div>
       </div>
     </motion.div>
@@ -457,6 +445,33 @@ function ProjectCard({
 export default function App() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const techScrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollTech = (dir: "left" | "right") => {
+    if (techScrollRef.current) {
+      const scrollAmount = 300;
+      techScrollRef.current.scrollBy({ left: dir === "left" ? -scrollAmount : scrollAmount, behavior: "smooth" });
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedImage(null);
+      }
+    };
+    if (selectedImage) {
+      window.addEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [selectedImage]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 30);
@@ -843,6 +858,10 @@ export default function App() {
                     src="/profil.jpeg"
                     alt="Foto Profil Aisyah"
                     className="w-full h-full object-cover"
+                    style={{
+                      objectPosition: "100% 35%",
+                      transform: "scale(2.3) translate(-12px, -15px)",
+                    }}
                     onError={(e) => {
                       // Fallback sementara jika foto belum ditambahkan
                       e.currentTarget.style.display = 'none';
@@ -935,34 +954,54 @@ export default function App() {
             </p>
           </FadeUp>
 
-          <div
-            className="flex gap-4 overflow-x-auto pb-6 pt-2 px-2 snap-x"
-            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-          >
-            {techStack.map((tech, i) => (
-              <FadeUp key={tech.name} delay={i * 0.06} className="shrink-0 w-32 sm:w-36 snap-center">
-                <motion.div
-                  whileHover={{ y: -6, scale: 1.05 }}
-                  className="flex flex-col items-center gap-3 p-4 rounded-2xl cursor-default transition-all duration-200 hover:shadow-lg"
-                  style={{
-                    background: "rgba(255,255,255,0.8)",
-                    border: "1px solid rgba(191,219,254,0.6)",
-                    backdropFilter: "blur(12px)",
-                  }}
-                >
-                  <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center"
-                    style={{ background: tech.bg, color: tech.color }}
+          <div className="relative group">
+            <button
+              onClick={() => scrollTech("left")}
+              className="absolute -left-2 sm:-left-6 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center bg-white border border-blue-200 text-blue-500 shadow-lg opacity-80 hover:opacity-100 transition-all duration-300 hover:scale-110 hover:bg-blue-50"
+              title="Geser Kiri"
+            >
+              <ChevronLeft size={20} />
+            </button>
+
+            <div
+              ref={techScrollRef}
+              className="flex gap-4 overflow-x-auto pb-6 pt-2 px-2 snap-x scroll-smooth"
+              style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+            >
+              {techStack.map((tech, i) => (
+                <FadeUp key={tech.name} delay={i * 0.06} className="shrink-0 w-32 sm:w-36 snap-center">
+                  <motion.div
+                    whileHover={{ y: -6, scale: 1.05 }}
+                    className="flex flex-col items-center gap-3 p-4 rounded-2xl cursor-default transition-all duration-200 hover:shadow-lg"
+                    style={{
+                      background: "rgba(255,255,255,0.8)",
+                      border: "1px solid rgba(191,219,254,0.6)",
+                      backdropFilter: "blur(12px)",
+                    }}
                   >
-                    {tech.icon}
-                  </div>
-                  <span className="text-xs text-center font-semibold leading-tight" style={{ color: "#4a5f8a" }}>
-                    {tech.name}
-                  </span>
-                </motion.div>
-              </FadeUp>
-            ))}
+                    <div
+                      className="w-12 h-12 rounded-xl flex items-center justify-center"
+                      style={{ background: tech.bg, color: tech.color }}
+                    >
+                      {tech.icon}
+                    </div>
+                    <span className="text-xs text-center font-semibold leading-tight" style={{ color: "#4a5f8a" }}>
+                      {tech.name}
+                    </span>
+                  </motion.div>
+                </FadeUp>
+              ))}
+            </div>
+
+            <button
+              onClick={() => scrollTech("right")}
+              className="absolute -right-2 sm:-right-6 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center bg-white border border-blue-200 text-blue-500 shadow-lg opacity-80 hover:opacity-100 transition-all duration-300 hover:scale-110 hover:bg-blue-50"
+              title="Geser Kanan"
+            >
+              <ChevronRight size={20} />
+            </button>
           </div>
+
           <FadeUp delay={0.6} className="mt-4 flex items-center justify-center gap-2 text-sm opacity-70">
             <ChevronLeft size={16} className="animate-pulse text-blue-400" />
             <span className="font-medium text-blue-500">Geser untuk melihat lebih banyak</span>
@@ -991,50 +1030,63 @@ export default function App() {
 
           <div className="flex flex-col gap-6">
             {projects.map((project, i) => (
-              <ProjectCard key={project.title} project={project} index={i} />
+              <ProjectCard key={project.title} project={project} index={i} onImageClick={setSelectedImage} />
             ))}
           </div>
         </div>
       </section>
 
+      {/* ── IMAGE MODAL ────────────────────────────────────────────── */}
+      {selectedImage && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={() => setSelectedImage(null)}
+        >
+          <button
+            onClick={() => setSelectedImage(null)}
+            className="absolute top-4 right-4 lg:top-8 lg:right-8 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
+            title="Tutup (Esc)"
+          >
+            <X size={24} />
+          </button>
+          <motion.img
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            src={selectedImage}
+            alt="Enlarged view"
+            className="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+
       {/* ── FOOTER / KONTAK ────────────────────────────────────────── */}
-      <footer
-        id="kontak"
-        className="relative py-16"
-        style={{
-          background: "linear-gradient(0deg, rgba(219,234,254,0.5) 0%, transparent 100%)",
-          borderTop: "1px solid rgba(147,197,253,0.3)",
-        }}
-      >
+      <footer id="kontak" className="relative py-16 bg-white border-t border-slate-200 mt-12">
         <div className="max-w-7xl mx-auto px-6 lg:px-10">
           <FadeUp className="text-center">
-            <p className="text-xs font-mono font-bold uppercase tracking-widest mb-4" style={{ color: "#3b82f6" }}>
+            <p className="text-xs font-bold uppercase tracking-widest mb-4 text-slate-500">
               Kontak
             </p>
-            <h2 className="text-3xl lg:text-4xl font-bold mb-3" style={{ color: "#1e2d5a" }}>
+            <h2 className="text-3xl lg:text-4xl font-bold mb-4 text-slate-900 tracking-tight">
               Mari Berkolaborasi
             </h2>
-            <p className="text-sm max-w-md mx-auto mb-10" style={{ color: "#5b7bb5" }}>
+            <p className="text-sm sm:text-base max-w-md mx-auto mb-10 text-slate-600">
               Terbuka untuk peluang kerja sama, proyek kampus, maupun diskusi teknologi.
             </p>
 
-            <div className="flex justify-center gap-4 mb-12">
+            <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-3 sm:gap-4 mb-16">
               {[
-                { icon: <Linkedin size={19} />, label: "LinkedIn", href: "https://www.linkedin.com/in/aisyah-putri-harmelia-4b9018257/", color: "#0a66c2" },
-                { icon: <Github size={19} />, label: "GitHub", href: "https://github.com/aisyahphrr", color: "#334155" },
-                { icon: <Mail size={19} />, label: "Email", href: "mailto:aisyahputriharmelia@gmail.com", color: "#2563eb" },
+                { icon: <Linkedin size={18} />, label: "LinkedIn", href: "https://www.linkedin.com/in/aisyah-putri-harmelia-4b9018257/", color: "#0ea5e9" },
+                { icon: <Github size={18} />, label: "GitHub", href: "https://github.com/aisyahphrr", color: "#334155" },
+                { icon: <MessageCircle size={18} />, label: "WhatsApp", href: "https://wa.me/6287805987309", color: "#22c55e" },
               ].map((s) => (
                 <motion.a
                   key={s.label}
                   href={s.href}
-                  whileHover={{ y: -4, scale: 1.06 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="flex items-center gap-2.5 px-5 py-3 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md"
-                  style={{
-                    background: "#ffffff",
-                    border: "1.5px solid #dbeafe",
-                    color: "#1e2d5a",
-                  }}
+                  whileHover={{ y: -3, scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold transition-all duration-200 bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-300 w-full sm:w-auto"
                 >
                   <span style={{ color: s.color }}>{s.icon}</span>
                   {s.label}
@@ -1042,21 +1094,11 @@ export default function App() {
               ))}
             </div>
 
-            <div
-              className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4"
-              style={{ borderTop: "1px solid #dbeafe" }}
-            >
-              <span
-                className="text-lg font-bold"
-                style={{
-                  background: "linear-gradient(135deg, #2563eb, #60a5fa)",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                }}
-              >
+            <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100">
+              <span className="text-lg font-bold text-slate-800">
                 Aisyah Putri Harmelia
               </span>
-              <p className="text-xs" style={{ color: "#93c5fd" }}>
+              <p className="text-sm font-medium text-slate-500">
                 © 2026 · Mahasiswa TRK IPB University
               </p>
             </div>
